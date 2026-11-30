@@ -25,6 +25,7 @@ function readLines(formData: FormData) {
   return lines;
 }
 
+// security-gate: public-action guest form, no account; publicFormClient() checks the ticket, honeypot and per-visitor quota
 export async function requestPreorder(_prev: PreorderRequestState, formData: FormData): Promise<PreorderRequestState> {
   const errorFor = formErrors(formData, (d) => d.preorderForm.errors);
   const name = String(formData.get("name") ?? "").trim();
@@ -79,6 +80,7 @@ export type GuestPreorder = {
   lines: PreorderLine[];
 };
 
+// security-gate: public-action the guest's own record, addressed by its unguessable token; the RPC decides
 export async function getPreorderByToken(token: string): Promise<GuestPreorder | null> {
   if (!isManageToken(token)) return null;
   const supabase = createPublicClient();
@@ -98,6 +100,7 @@ export async function getPreorderByToken(token: string): Promise<GuestPreorder |
 
 export type PreorderCancelState = { ok: true } | { ok: false; error: string } | null;
 
+// security-gate: public-action the guest's own record, addressed by its unguessable token; the RPC decides
 export async function cancelPreorder(_prev: PreorderCancelState, formData: FormData): Promise<PreorderCancelState> {
   const errorFor = formErrors(formData, (d) => d.managePreorder.errors);
   const token = String(formData.get("token") ?? "");

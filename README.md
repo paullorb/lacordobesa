@@ -328,6 +328,34 @@ behaviour, accessibility and performance, signed in and signed out. See
 `npm run lint` is `oxlint --deny-warnings`, so its findings are *warnings*: read the exit code,
 never grep the output for "error".
 
+### Security gate
+
+Tests are the only reviewer of a pull request that merges itself, so every pull request is also read by
+[`.github/workflows/security.yml`](.github/workflows/security.yml). It runs on `pull_request_target`: the copy on
+`main` judges each PR, and a PR cannot edit its own gate. It calls `security-gate.yml` in paullorb/cicd (that
+README, "Security gate", explains it), which reads the PR head as data only, never installs or runs anything from
+it, and reports a check named `Security gate` on the PR's head commit with one sticky comment listing the findings.
+The job runs on a GitHub-hosted `ubuntu-latest` VM (the `CI_LABELS` repository variable; this repository has no
+self-hosted runner).
+
+- **Always, in seconds**, these block: a grant to `anon`/`authenticated`/`public`, `security definer` without
+  `set search_path`, `disable row level security` or a `using (true)` policy in a migration;
+  `pull_request_target`, `write-all`, a `uses:` not pinned to a commit SHA or `curl | sh` in a workflow, plus
+  anything that could forge this check; a secret in the PR's commits (gitleaks); a new dependency with an install
+  script; and a touched `"use server"` export that never calls `requireStaff()` or `requireAdmin()`.
+- **A Server Action that is public on purpose** (the guest forms, the by-token pages, login and signup) carries
+  `// security-gate: public-action <why>` on the line above its `export`. It is then reported, not blocked. A new
+  one needs the same line.
+- **When a sensitive path changes** (the list is in `security.yml`: auth, the Supabase clients, Server Actions,
+  `/api`, the staff pages, `supabase/`, workflows, the native app, dependencies, scripts), AI reviewers read the
+  change read-only against the threat model in the same file, and a high finding blocks. A reviewer is switched
+  on by its secret (`CLAUDE_CODE_OAUTH_TOKEN` is the one this workflow passes); with none set, the check passes
+  with "AI review skipped".
+- **False positives:** for gitleaks, a `gitleaks:allow` comment on the flagged line.
+- **Changing the gate:** a PR may change `security.yml` only by moving its two cicd SHAs together. Any other edit
+  is blocked by the gate itself, so the owner makes it by hand (take `Security gate` out of the required checks,
+  merge, put it back). Whether a merge requires the check is branch-protection configuration, like `check` above.
+
 ## Not yet done
 
 - No automatic WhatsApp notification; the WhatsApp button still pre-fills a message staff send by hand.

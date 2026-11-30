@@ -61,6 +61,7 @@ function staffNotes(formData: FormData): { value: string | null } | { error: str
 }
 
 // ---------------------------------------------------------------- auth
+// security-gate: public-action the staff login itself
 export async function signIn(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
@@ -77,6 +78,7 @@ export async function signIn(_prev: ActionResult, formData: FormData): Promise<A
   redirect(next.startsWith("/staff") ? next : "/staff");
 }
 
+// security-gate: public-action ends the caller's own session
 export async function signOut(formData?: FormData) {
   const supabase = await createClient();
   // The iPhone app sends its push token along (sign-out-button.tsx); remove it while the session

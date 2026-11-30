@@ -1,0 +1,77 @@
+name: Security
+
+# The "Security gate" check (README, "Security gate"). pull_request_target
+# runs THIS file as it is on main, never a pull request's copy of it, so a PR
+# cannot rewrite the gate that judges it. The shared job reads the PR head as
+# data only and reports the check on the PR head SHA.
+#
+# This repository is public, so a fork's pull request reaches this workflow
+# too, with the secret below in the job's environment. That is what the shared
+# job is built for: it never installs, builds or runs anything from the PR, and
+# a fork's (and Dependabot's) run always gets a disposable hosted VM. Every
+# other run follows the CI_LABELS repository variable, which is
+# ["ubuntu-latest"] here: this repository registers no self-hosted runner.
+#
+# No `paths:` filter: a required check that does not run never reports, and
+# then nothing merges. A PR may change this file only by moving the two SHAs
+# below together; anything else here is blocked by the gate itself and is the
+# owner's to make by hand (drop the required check, merge, restore it).
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  gate:
+    name: Gate
+    uses: paullorb/cicd/.github/workflows/security-gate.yml@9358855a8045404338e459a701429c6aaa35fcc6
+    with:
+      cicd-ref: 9358855a8045404338e459a701429c6aaa35fcc6
+      # The owner check here is requireStaff() / requireAdmin() (src/lib/auth.ts),
+      # not the shared default getOwner(). A deliberately public action carries
+      # `// security-gate: public-action <why>` above its export.
+      server-action-guard: '\brequire(?:Staff|Admin)\s*\('
+      sensitive-paths: |
+        src/proxy.ts
+        src/lib/auth.ts
+        src/lib/supabase/**
+        src/lib/staff.ts
+        src/lib/staff-signup.ts
+        src/lib/public-forms.ts
+        src/lib/form-ticket.ts
+        src/lib/album-sync.ts
+        src/lib/native-push.ts
+        src/lib/mail.ts
+        src/app/**/*actions.ts
+        src/app/form-ticket.ts
+        src/app/api/**
+        src/app/staff/**
+        src/app/(de)/staff/**
+        supabase/**
+        .github/**
+        .claude/**
+        vercel.json
+        next.config.ts
+        capacitor.config.ts
+        ios/**
+        mobile/**
+        package.json
+        package-lock.json
+        scripts/**
+      threat-model: |
+        lacordobesa is a restaurant's public site (menu, reservations, pre-orders, catering inquiries, specials opt-in) with a staff area under /staff, which the staff iPhone app (a Capacitor shell) loads from the deployed site. The repository is public. The database holds guests' names, phone numbers, e-mail addresses, bookings and notes; only staff may read them, and a guest may reach only their own booking.
+        - Staff gate: every staff page and staff Server Action calls requireStaff() or requireAdmin() from src/lib/auth.ts first; src/proxy.ts is only an optimistic check on /staff. A page gate does not protect an action: each action is its own public POST endpoint. Signed in is not enough: the account needs a row in public.staff (the allowlist is_staff() reads), whose role separates admin from staff. requireAdmin() also asks the Auth server (getUser()), because getClaims() accepts a revoked session until its token expires; team accounts, invites, password resets and admin-only settings must stay behind it.
+        - Staff accounts: public Supabase signup is off. An account is created only by an admin or by a single-use invite link (only its SHA-256 is stored, 7 days, claimed atomically on every signup request). Anything that lets a caller create an account, join public.staff or raise a role without that is high.
+        - RLS and grants: tables have row-level security; staff policies check is_staff(), anon reads only public content (site settings, opening hours, closures, the menu through menu_items_public, specials, gallery). Guest data is reached through SECURITY DEFINER RPCs: the five form RPCs (request_reservation, request_preorder, request_event_inquiry, join_waitlist, subscribe_broadcast) are granted to service_role only, and the by-token RPCs return or change one booking for its manage token. A table grant or permissive policy for anon/authenticated, a new anon-callable RPC, or a definer function without a fixed search_path that exposes guest rows is a high finding.
+        - Secret key: SUPABASE_SECRET_KEY bypasses RLS. createPrivilegedClient() (src/lib/supabase/privileged.ts) is for the public form actions, the admin team actions, staff push and /api/gallery-sync only, never for reading page data and never in a client component. It, RESEND_API_KEY, GALLERY_SYNC_TOKEN, the APNs key and the Instagram token must never reach the client bundle, a NEXT_PUBLIC_ variable, logs, a third party or a workflow a pull request controls.
+        - Public forms: guests have no account, so the form actions are public by design and are protected by publicFormClient() (honeypot, signed form ticket, per-visitor quota, circuit breaker) and the RPCs' own per-phone and site-wide limits. Removing or bypassing a limit lets a script fill the book and turn real guests away. Manage, confirm and unsubscribe tokens are bearer credentials: they must stay unguessable, and an answer must not reveal whether a token or address exists.
+        - /api/gallery-sync writes to the gallery with the secret key behind one bearer token compared in constant time, and answers 404 without it; /api/a takes analytics without cookies or stored addresses. A new route or action that reads or writes with the secret key needs its own check.
+        - Headers: next.config.ts sets a static CSP (connect-src and form-action 'self', frame-ancestors 'none', no third-party script source) and the image optimizer's allowed hosts. Loosening either (wildcard sources, a new remote host, removed headers, redirects followed) is a finding.
+        - Production data: only the production Vercel deployment may reach the production Supabase project (src/lib/supabase/env.ts refuses it elsewhere unless ALLOW_PRODUCTION_DB=1); tests and CI use a disposable local stack and hold no Supabase credentials. A change that points development, tests or a workflow at production, or weakens that guard, is high.
+        - CI: every PR auto-merges when green; main deploys to Vercel and its migrations are pushed to the production database by .github/workflows/supabase.yml. So a workflow, script, migration or dependency change that runs untrusted code, exposes a secret or weakens a check is high.
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

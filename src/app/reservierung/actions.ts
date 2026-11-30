@@ -27,6 +27,7 @@ async function fetchSlots(date: string): Promise<Slot[] | null> {
 
 /** Bookable time slots for a day, or why there are none. Public: backed by the SECURITY DEFINER RPC.
  *  `ownToken` is the manage token of a booking being moved: its seats are given back (see withOwnSeats). */
+// security-gate: public-action the free slots the public booking form shows; no personal data
 export async function getAvailability(date: string, ownToken?: string): Promise<Availability> {
   if (!isISODate(date)) return { slots: [], reason: "error" };
   const slots = await fetchSlots(date);
@@ -83,6 +84,7 @@ const SEARCH_DAYS = 10;
  * date (`max_days_ahead`): searching past it would preselect a day the calendar doesn't offer and
  * `request_reservation` rejects as `too_far_ahead`.
  */
+// security-gate: public-action the free slots the public booking form shows; no personal data
 export async function getFirstAvailableDay(from: string, until: string): Promise<{ date: string; slots: Slot[] } | null> {
   if (!isISODate(from) || !isISODate(until) || until < from) return null;
   const days = Array.from({ length: SEARCH_DAYS }, (_, i) => addDays(from, i)).filter((d) => d <= until);
@@ -99,6 +101,7 @@ export type RequestState = { ok: true; id: string } | { ok: false; error: string
 
 const RETRY_TIME = new Set(["slot_full", "slot_unavailable", "too_soon"]);
 
+// security-gate: public-action guest form, no account; publicFormClient() checks the ticket, honeypot and per-visitor quota
 export async function requestReservation(_prev: RequestState, formData: FormData): Promise<RequestState> {
   const errorFor = formErrors(formData, (d) => d.reservation.errors);
   const name = String(formData.get("name") ?? "").trim();
@@ -143,6 +146,7 @@ export async function requestReservation(_prev: RequestState, formData: FormData
 export type WaitlistState = { ok: true } | { ok: false; error: string } | null;
 
 /** Puts a guest on the waitlist for a day that is already full. */
+// security-gate: public-action guest form, no account; publicFormClient() checks the ticket, honeypot and per-visitor quota
 export async function joinWaitlist(_prev: WaitlistState, formData: FormData): Promise<WaitlistState> {
   const errorFor = formErrors(formData, (d) => d.waitlist.errors);
   const name = String(formData.get("name") ?? "").trim();
@@ -185,6 +189,7 @@ export type GuestReservation = {
 };
 
 /** Looks a booking up by its manage token, or null if the token is unknown. */
+// security-gate: public-action the guest's own record, addressed by its unguessable token; the RPC decides
 export async function getReservationByToken(token: string): Promise<GuestReservation | null> {
   if (!isManageToken(token)) return null;
   const supabase = createPublicClient();
@@ -204,6 +209,7 @@ export async function getReservationByToken(token: string): Promise<GuestReserva
 
 export type ManageState = { ok: true; action: "cancelled" | "moved" } | { ok: false; error: string } | null;
 
+// security-gate: public-action the guest's own record, addressed by its unguessable token; the RPC decides
 export async function cancelReservation(_prev: ManageState, formData: FormData): Promise<ManageState> {
   const errorFor = formErrors(formData, (d) => d.manage.errors);
   const token = String(formData.get("token") ?? "");
@@ -214,6 +220,7 @@ export async function cancelReservation(_prev: ManageState, formData: FormData):
   return { ok: true, action: "cancelled" };
 }
 
+// security-gate: public-action the guest's own record, addressed by its unguessable token; the RPC decides
 export async function moveReservation(_prev: ManageState, formData: FormData): Promise<ManageState> {
   const errorFor = formErrors(formData, (d) => d.manage.errors);
   const token = String(formData.get("token") ?? "");
