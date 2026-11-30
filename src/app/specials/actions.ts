@@ -31,6 +31,7 @@ async function saveLocale(
 
 export type SubscribeState ={ ok: true; channel: "whatsapp" | "email" } | { ok: false; error: string } | null;
 
+// security-gate: public-action guest form, no account; publicFormClient() checks the ticket, honeypot and per-visitor quota
 export async function subscribeToSpecials(_prev: SubscribeState, formData: FormData): Promise<SubscribeState> {
   const channel = String(formData.get("channel") ?? "");
   // The locale decides which consent sentence is recorded. Resolved here rather than submitted as
@@ -119,6 +120,7 @@ export type ConfirmEmailState = { ok: true } | { ok: false } | null;
 
 /** The confirmation link opens a page first. Mail security scanners therefore cannot confirm a
  *  subscription just by fetching its URL; the guest has to submit this form. */
+// security-gate: public-action the guest's own record, addressed by its unguessable token; the RPC decides
 export async function confirmSpecialsEmail(_prev: ConfirmEmailState, formData: FormData): Promise<ConfirmEmailState> {
   const token = String(formData.get("token") ?? "");
   if (!/^[0-9a-f]{64}$/.test(token)) return { ok: false };
@@ -131,6 +133,7 @@ export type UnsubscribeState ={ ok: true } | { ok: false; error: string } | null
 /** Withdrawing consent. Reports success for any token, valid or not: the RPC is idempotent and
  *  deliberately says nothing about whether the token was ever valid, so this page cannot be used to
  *  probe the list. Only a failed call is an error, because then the guest is still on the list. */
+// security-gate: public-action the guest's own record, addressed by its unguessable token; the RPC decides
 export async function unsubscribeFromSpecials(_prev: UnsubscribeState, formData: FormData): Promise<UnsubscribeState> {
   const token = String(formData.get("token") ?? "");
   if (isManageToken(token)) {

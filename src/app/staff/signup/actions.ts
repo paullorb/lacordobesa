@@ -9,6 +9,7 @@ import { claimInvite, releaseInvite } from "@/lib/staff-signup";
 type Result = { error: string } | null;
 const USERNAME = /^[a-z0-9][a-z0-9._-]{1,31}$/;
 
+// security-gate: public-action invite-only signup; claims the single-use invite token on every call
 export async function signUpStaff(token: string, _previous: Result, formData: FormData): Promise<Result> {
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");

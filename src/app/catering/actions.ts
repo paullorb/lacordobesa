@@ -13,6 +13,7 @@ export type InquiryState = { ok: true } | { ok: false; error: string } | null;
 /** The message field is longer than a reservation note, since this is where the plan gets described. */
 const MESSAGE_LIMIT = 1500;
 
+// security-gate: public-action guest form, no account; publicFormClient() checks the ticket, honeypot and per-visitor quota
 export async function requestEventInquiry(_prev: InquiryState, formData: FormData): Promise<InquiryState> {
   const errorFor = formErrors(formData, (d) => d.inquiryForm.errors);
   const name = String(formData.get("name") ?? "").trim();
