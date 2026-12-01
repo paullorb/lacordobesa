@@ -6,20 +6,53 @@ import { GALLERY_CATEGORIES, GALLERY_MAX_BYTES, STAFF_GALLERY_LABELS, type Galle
 
 const MAX_EDGE = 1800;
 
-async function shrink(file: File): Promise<Blob> {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-  return blob ?? file;
+/** Decodes whatever the browser can show, whatever the file claims to be. */
+async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; close(): void }> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+  } catch {
+    // Safari decodes HEIC in an <img> even where createImageBitmap refuses it.
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = url;
+    try {
+      await img.decode();
+    } catch (e) {
+      URL.revokeObjectURL(url);
+      throw e;
+    }
+    return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  }
 }
 
-type Status = "preparing" | "ready" | "uploading" | "done" | "error";
+/**
+ * Turns any picked photo into a JPEG of at most MAX_EDGE pixels. iPhones hand over HEIC (sometimes
+ * with no type at all), which the server does not accept, so every photo is re-encoded, not only
+ * the ones already in an accepted format.
+ */
+async function toJpeg(file: File): Promise<Blob> {
+  const image = await decode(file);
+  try {
+    if (!image.width || !image.height) throw new Error("empty image");
+    const scale = Math.min(1, MAX_EDGE / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no canvas");
+    ctx.fillStyle = "#fff"; // transparent PNG areas would turn black in a JPEG
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image.source, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob) throw new Error("encode failed");
+    return blob;
+  } finally {
+    image.close();
+  }
+}
+
+type Status = "preparing" | "ready" | "uploading" | "error";
 
 type Item = {
   key: number;
@@ -36,7 +69,6 @@ const STATUS_TEXT: Record<Status, string> = {
   preparing: "Preparando …",
   ready: "Lista para subir",
   uploading: "Subiendo …",
-  done: "Publicada",
   error: "Error",
 };
 
@@ -44,7 +76,6 @@ const STATUS_CLASS: Record<Status, string> = {
   preparing: "text-muted",
   ready: "text-muted",
   uploading: "text-muted",
-  done: "text-emerald-700",
   error: "text-red-700",
 };
 
@@ -57,6 +88,7 @@ export function GalleryUpload() {
   const [items, setItems] = useState<Item[]>([]);
   const [category, setCategory] = useState<GalleryCategory>("food");
   const [uploading, setUploading] = useState(false);
+  const [published, setPublished] = useState(0);
   const nextKey = useRef(0);
   // Mirrors `items` so the async loops read the current list, not the one from their render.
   const itemsRef = useRef<Item[]>([]);
@@ -100,9 +132,14 @@ export function GalleryUpload() {
     if (!itemsRef.current.some((it) => it.key === item.key)) return; // removed while waiting
     let blob: Blob;
     try {
-      blob = await shrink(item.file);
+      blob = await toJpeg(item.file);
     } catch {
-      blob = item.file; // the server checks type and size, and says what is wrong
+      if (!itemsRef.current.some((it) => it.key === item.key)) return;
+      patch(item.key, {
+        status: "error",
+        error: "Este archivo no se pudo abrir como foto. Elegí otra o sacale una captura de pantalla.",
+      });
+      return;
     }
     if (!itemsRef.current.some((it) => it.key === item.key)) return;
     if (blob.size > GALLERY_MAX_BYTES) {
@@ -118,13 +155,9 @@ export function GalleryUpload() {
     update((list) => list.filter((i) => i.key !== key));
   }
 
-  function clearDone() {
-    for (const it of itemsRef.current) if (it.status === "done" && it.preview) URL.revokeObjectURL(it.preview);
-    update((list) => list.filter((i) => i.status !== "done"));
-  }
-
   async function uploadAll() {
     setUploading(true);
+    setPublished(0);
     // A press retries the photos that failed before; within one press a failure is not retried.
     update((list) => list.map((it) => (it.status === "error" && it.blob ? { ...it, status: "ready", error: undefined } : it)));
     try {
@@ -138,7 +171,7 @@ export function GalleryUpload() {
         }
         patch(next.key, { status: "uploading" });
         const fd = new FormData();
-        fd.set("file", new File([next.blob], "photo.jpg", { type: next.blob.type || "image/jpeg" }));
+        fd.set("file", new File([next.blob], "photo.jpg", { type: "image/jpeg" }));
         fd.set("category", category);
         fd.set("caption", next.caption);
         let result: ActionResult;
@@ -147,28 +180,30 @@ export function GalleryUpload() {
         } catch {
           result = { ok: false, error: "Sin conexión. Probá de nuevo." };
         }
-        if (result?.ok) patch(next.key, { status: "done" });
-        else patch(next.key, { status: "error", error: result?.error ?? "No se pudo subir la imagen." });
+        if (result?.ok) {
+          // Published photos leave the list, so what stays is exactly what still needs a retry.
+          remove(next.key);
+          setPublished((n) => n + 1);
+        } else patch(next.key, { status: "error", error: result?.error ?? "No se pudo subir la imagen." });
       }
     } finally {
       setUploading(false);
     }
   }
 
-  const pending = items.filter((it) => it.status !== "done");
   const uploadable = items.filter((it) => it.status === "ready" || (it.status === "error" && it.blob)).length;
   const preparing = items.some((it) => it.status === "preparing");
-  const done = items.length - pending.length;
+  const failed = items.filter((it) => it.status === "error").length;
   const remaining = items.filter((it) => it.status === "ready" || it.status === "uploading" || it.status === "preparing").length;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="sm:col-span-2">
-        <label htmlFor="g-file">Fotos (JPG, PNG o WebP). Podés elegir varias a la vez.</label>
+        <label htmlFor="g-file">Fotos. Podés elegir varias a la vez.</label>
         <input
           id="g-file"
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/*"
           multiple
           disabled={uploading}
           onChange={(e) => {
@@ -213,14 +248,14 @@ export function GalleryUpload() {
                   maxLength={160}
                   placeholder="Recién salido del horno"
                   value={it.caption}
-                  disabled={it.status === "uploading" || it.status === "done"}
+                  disabled={it.status === "uploading"}
                   onChange={(e) => patch(it.key, { caption: e.target.value })}
                 />
                 <p className={`text-xs ${STATUS_CLASS[it.status]}`} role={it.status === "error" ? "alert" : undefined}>
                   {it.status === "error" && it.error ? it.error : STATUS_TEXT[it.status]}
                 </p>
               </div>
-              {it.status !== "uploading" && it.status !== "done" && !uploading && (
+              {it.status !== "uploading" && !uploading && (
                 <button
                   type="button"
                   className="self-start text-xs underline"
@@ -248,15 +283,15 @@ export function GalleryUpload() {
               ? `Subir ${uploadable} fotos`
               : "Subir foto"}
         </button>
-        {done > 0 && !uploading && (
-          <>
-            <p className="text-sm text-emerald-700" role="status">
-              {done === 1 ? "1 foto publicada." : `${done} fotos publicadas.`}
-            </p>
-            <button type="button" className="text-xs underline" onClick={clearDone}>
-              Quitar las publicadas de la lista
-            </button>
-          </>
+        {published > 0 && (
+          <p className="text-sm text-emerald-700" role="status">
+            {published === 1 ? "1 foto publicada." : `${published} fotos publicadas.`}
+          </p>
+        )}
+        {failed > 0 && !uploading && (
+          <p className="text-sm text-red-700">
+            {failed === 1 ? "Falta 1 foto" : `Faltan ${failed} fotos`}: las que quedan en la lista no se subieron.
+          </p>
         )}
       </div>
     </div>
