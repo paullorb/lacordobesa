@@ -394,6 +394,15 @@ describe("the gallery form", () => {
       },
     });
   });
+
+  test("lets staff pick several photos at once", { skip }, async () => {
+    await visit("/staff/gallery", {
+      staff: true,
+      body: async ({ page }) => {
+        assert.equal(await page.locator("#g-file").getAttribute("multiple"), "");
+      },
+    });
+  });
 });
 
 describe("the opening hours page", () => {
