@@ -157,6 +157,7 @@ describe("every page under src/app is opened by the browser suite", () => {
     "/es/specials/confirm": "Same page as /specials/confirm in Spanish.",
     "/en/specials/confirm": "Same page as /specials/confirm in English.",
     "/staff/offline": "The service worker's offline fallback. Opened by tests/e2e/pwa.test.mjs rather than as a page.",
+    "/vorschau/[option]": "Trial share links for the hero options, removed once the owners choose; tests/unit/hero-options.test.ts checks their cards.",
   };
 
   const routes = walk(path.join(ROOT, "src", "app"))
