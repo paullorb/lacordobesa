@@ -6,6 +6,7 @@ import { ChapterNav } from "@/components/chapter-nav";
 import { CheerCursor } from "@/components/cheer-cursor";
 import { HeroCursor } from "@/components/hero-cursor";
 import { HeroLight } from "@/components/hero-light";
+import { HeroAtlas, HeroFondo } from "@/components/hero-atlas";
 import { ReadingMotion } from "@/components/reading-motion";
 import { OpeningHours, type HoursRow } from "@/components/opening-hours";
 import { ContactAddress, ContactEmail, ContactPhone, ContactRow } from "@/components/contact-row";
@@ -78,6 +79,7 @@ export async function HomeView({ locale }: { locale: Locale }) {
       {/* Wide screens only (see .chapter-nav): the page chapters, with the current one marked. */}
       <ChapterNav label={t.chaptersLabel} chapters={chapters} />
       <CheerCursor locale={locale} />
+      <HeroFondo />
       <ReadingMotion />
 
       <main id="main">
@@ -86,6 +88,8 @@ export async function HomeView({ locale }: { locale: Locale }) {
               .hero::before keeps the copy readable on top of it. */}
           <div className="hero-map" aria-hidden="true" />
           <HeroLight />
+          {/* Trial: the three Córdoba hero options, off unless ?hero= is set (see hero-atlas.tsx). */}
+          <HeroAtlas />
           <div className="hero-content">
             {/* One span, so the sentence is a single flex item that wraps like text. */}
             <p className="eyebrow">
