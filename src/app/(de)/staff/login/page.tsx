@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { LoginForm } from "@/app/staff/login/login-form";
 
@@ -13,6 +14,12 @@ export default function LoginPage(props: PageProps<"/staff/login">) {
           <LoginWithNext searchParams={props.searchParams} />
         </Suspense>
       </div>
+      {/* The way back for a guest who opened Team-Login by mistake, and for anyone just signed out. */}
+      <p className="mt-4 text-center text-sm">
+        <Link href="/" className="underline underline-offset-2">
+          Volver a la página de La Cordobesa
+        </Link>
+      </p>
     </div>
   );
 }
