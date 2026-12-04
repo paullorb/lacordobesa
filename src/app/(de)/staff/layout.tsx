@@ -25,10 +25,11 @@ export default function StaffLayout({ children }: LayoutProps<"/staff">) {
     <div className="staff" lang="es-AR">
       <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <Link href="/staff" className="flex items-center gap-2 font-serif text-lg">
-            <Logo className="h-8 w-8" />
-            La Cordobesa <span className="text-xs font-sans font-bold uppercase tracking-wider text-muted">Equipo</span>
-          </Link>
+          {/* Signed out, /staff only bounces back to the login page, so the logo leads home instead:
+              in the iPhone app there is no address bar, and this is the only way back to the site. */}
+          <Suspense fallback={<BrandLink href="/staff" />}>
+            <BrandLinkForSession />
+          </Suspense>
           {/* Reads the session, so it streams in; the rest of the chrome stays static. */}
           <Suspense fallback={null}>
             <UserMenu />
@@ -42,6 +43,20 @@ export default function StaffLayout({ children }: LayoutProps<"/staff">) {
       <RegisterServiceWorker />
     </div>
   );
+}
+
+function BrandLink({ href }: { href: "/" | "/staff" }) {
+  return (
+    <Link href={href} className="flex items-center gap-2 font-serif text-lg">
+      <Logo className="h-8 w-8" />
+      La Cordobesa <span className="text-xs font-sans font-bold uppercase tracking-wider text-muted">Equipo</span>
+    </Link>
+  );
+}
+
+async function BrandLinkForSession() {
+  const { user, isStaff } = await staffSession();
+  return <BrandLink href={user && isStaff ? "/staff" : "/"} />;
 }
 
 async function UserMenu() {
