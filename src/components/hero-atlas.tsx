@@ -48,7 +48,7 @@ export function HeroAtlas() {
   return (
     <div className="hero-atlas" aria-hidden="true">
       <div className="hero-atlas-frame">
-        <svg className="hero-atlas-draw" viewBox="0 0 1000 1500" preserveAspectRatio="xMidYMid meet">
+        <svg className="hero-atlas-draw" viewBox="0 0 1000 1500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           {/* noche: the outline draws itself, then the way to Frankfurt leaves the frame. */}
           <path className="atlas-outline" d={CORDOBA_OUTLINE} pathLength={1} />
           <path
