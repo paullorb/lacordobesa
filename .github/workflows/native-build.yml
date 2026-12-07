@@ -41,7 +41,7 @@ concurrency:
 jobs:
   ios:
     name: iOS app (unsigned)
-    uses: paullorb/cicd/.github/workflows/app-native-build.yml@4828b730670a9eb1fd928a6aa620a470a7400916
+    uses: paullorb/cicd/.github/workflows/app-native-build.yml@e2ebcf62ea49a2645ed87ae89e417e42385ae368
     with:
       node_version_file: .nvmrc
       app_id: de.lacordobesa.staff

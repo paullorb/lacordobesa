@@ -32,6 +32,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # A release has to be out a week before it is proposed, as for npm above.
+    cooldown:
+      default-days: 7
     # The paullorb/cicd pins are bumped by hand, in the same PR in every repo.
     ignore:
       - dependency-name: "paullorb/cicd/*"

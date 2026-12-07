@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   overlap:
-    uses: paullorb/cicd/.github/workflows/pr-overlap.yml@f3accf1d4299ed5692924b24bb7bd6d2d8dd9f16
+    uses: paullorb/cicd/.github/workflows/pr-overlap.yml@e2ebcf62ea49a2645ed87ae89e417e42385ae368
     with:
       # This repo registers no self-hosted app-ci runner, so the job goes to a
       # hosted VM rather than queueing forever.
