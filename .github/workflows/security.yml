@@ -28,9 +28,9 @@ permissions:
 jobs:
   gate:
     name: Gate
-    uses: paullorb/cicd/.github/workflows/security-gate.yml@9358855a8045404338e459a701429c6aaa35fcc6
+    uses: paullorb/cicd/.github/workflows/security-gate.yml@e2ebcf62ea49a2645ed87ae89e417e42385ae368
     with:
-      cicd-ref: 9358855a8045404338e459a701429c6aaa35fcc6
+      cicd-ref: e2ebcf62ea49a2645ed87ae89e417e42385ae368
       # The owner check here is requireStaff() / requireAdmin() (src/lib/auth.ts),
       # not the shared default getOwner(). A deliberately public action carries
       # `// security-gate: public-action <why>` above its export.

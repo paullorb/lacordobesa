@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   auto-merge:
-    uses: paullorb/cicd/.github/workflows/app-auto-merge.yml@f3accf1d4299ed5692924b24bb7bd6d2d8dd9f16
+    uses: paullorb/cicd/.github/workflows/app-auto-merge.yml@e2ebcf62ea49a2645ed87ae89e417e42385ae368
     secrets:
       AUTOMATION_APP_ID: ${{ secrets.AUTOMATION_APP_ID }}
       AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
