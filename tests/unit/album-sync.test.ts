@@ -83,7 +83,7 @@ describe("album contents", () => {
   });
 });
 
-const KEY = "0bdZJf1Y0wjFctcsXp6k_MtKQ";
+const KEY = "0TestAlbumKey_ForUnitTest";
 const ZONE = { zoneName: "SharedCollection-X", ownerRecordName: "_owner", zoneType: "REGULAR_CUSTOM_ZONE" };
 const res = (url: string, size = 1) => ({ value: { downloadURL: url, size } });
 // Shaped like the records the real album returned on 2026-12-08: a HEIC original beside JPEG renditions.
@@ -146,7 +146,7 @@ describe("CloudKit album (photos.icloud.com/shared/album)", () => {
     assert.equal(album.kind, "cloudkit");
     assert.equal(album.name, "La cordobesa");
     assert.equal(album.photos.length, 2);
-    assert.match(calls[0].url, /^https:\/\/ckdatabasews\.icloud\.com\/database\/1\/com\.apple\.photos\.cloud\/production\/public\/records\/resolve\?remapEnums=true&sharing_url_key=0bdZJf1Y0wjFctcsXp6k_MtKQ$/);
+    assert.match(calls[0].url, /^https:\/\/ckdatabasews\.icloud\.com\/database\/1\/com\.apple\.photos\.cloud\/production\/public\/records\/resolve\?remapEnums=true&sharing_url_key=0TestAlbumKey_ForUnitTest$/);
     assert.match(calls[1].url, /^https:\/\/p124-ckdatabasews\.icloud\.com\/.*\/shared\/records\/query\?remapEnums=true&sharing_url_key=.*&publicAccessAuthToken=TOK$/);
     // Second page starts after the three assets of the first, and an empty page ends it.
     assert.equal(calls[2].body.query?.filterBy[0].fieldValue.value, 3);
