@@ -14,7 +14,9 @@ import { createPrivilegedClient } from "@/lib/supabase/privileged";
  *  A photo is claimed in `gallery_imports` *before* it is stored, so two overlapping runs cannot
  *  both add it, and the claim outlives the gallery item: a photo staff deleted stays deleted.
  *
- *  Without GALLERY_SYNC_TOKEN every request is a 404, the same answer a route that does not exist gives. */
+ *  Without GALLERY_SYNC_TOKEN every request is a 404, the same answer a route that does not exist gives.
+ *  Vercel reads the token at deploy time, so after changing it production needs a fresh build: a
+ *  same-commit redeploy is skipped by scripts/vercel-ignore.sh, because nothing served changed. */
 
 /** Vercel refuses a request body over 4.5 MB before it reaches this code; the script stays under this. */
 const MAX_BYTES = 4 * 1024 * 1024;
