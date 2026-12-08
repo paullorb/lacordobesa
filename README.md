@@ -338,6 +338,12 @@ it, and reports a check named `Security gate` on the PR's head commit with one s
 The job runs on a GitHub-hosted `ubuntu-latest` VM (the `CI_LABELS` repository variable; this repository has no
 self-hosted runner).
 
+Since 2 Dec 2026 GitHub blocks `pull_request_target` in public repositories unless an Actions event policy
+allows it, and this workflow then ends in `startup_failure` with no jobs (#244). The repository's policy
+"Allow pull_request_target for the Security gate" (Settings, Actions, Policies; id 26785) allows that event for
+`.github/workflows/security.yml` only. It is an allow-list, so do not widen it to every workflow: that would
+block their `push` and `pull_request` triggers.
+
 - **Always, in seconds**, these block: a grant to `anon`/`authenticated`/`public`, `security definer` without
   `set search_path`, `disable row level security` or a `using (true)` policy in a migration;
   `pull_request_target`, `write-all`, a `uses:` not pinned to a commit SHA or `curl | sh` in a workflow, plus
