@@ -10,7 +10,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import { parseAlbumCaption, syncAuthorized, isSourceId, isJpeg } from "@/lib/album-sync";
-import { albumToken, albumHost, bestDerivative, normalisePhotos, readAlbum, photoUrls } from "../../scripts/lib/icloud-album.mjs";
+import { albumToken, albumHost, bestDerivative, normalisePhotos, readAlbum, photoUrls, cloudKitKey, decodeCaption, normaliseCloudKitRecords } from "../../scripts/lib/icloud-album.mjs";
 import { brandPhoto } from "../../scripts/lib/brand-photo.mjs";
 
 const TOKEN = "B0z5qAGN1JIFd3y";
@@ -80,6 +80,90 @@ describe("album contents", () => {
     const urls = await photoUrls(album, photos, async () => Response.json({ items }));
     assert.equal(urls.get("NEW"), "https://cvws.icloud-content.com/S/abc?o=1");
     assert.equal(urls.has("OLD"), false);
+  });
+});
+
+const KEY = "0TestAlbumKey_ForUnitTest";
+const ZONE = { zoneName: "SharedCollection-X", ownerRecordName: "_owner", zoneType: "REGULAR_CUSTOM_ZONE" };
+const res = (url: string, size = 1) => ({ value: { downloadURL: url, size } });
+// Shaped like the records the real album returned on 2026-12-08: a HEIC original beside JPEG renditions.
+const ckRecords = [
+  { recordName: "M1", recordType: "CPLMaster", fields: {
+    itemType: { value: "public.heic" },
+    resOriginalRes: res("https://cvws.icloud-content.com/B/orig/${f}?o=1"), resOriginalFileType: { value: "public.heic" }, resOriginalWidth: { value: 5712 }, resOriginalHeight: { value: 4284 },
+    resJPEGMedRes: res("https://cvws.icloud-content.com/B/med/${f}?o=1"), resJPEGMedFileType: { value: "public.jpeg" }, resJPEGMedWidth: { value: 2048 }, resJPEGMedHeight: { value: 1536 },
+    resJPEGThumbRes: res("https://cvws.icloud-content.com/B/thumb/${f}?o=1"), resJPEGThumbFileType: { value: "public.jpeg" }, resJPEGThumbWidth: { value: 480 }, resJPEGThumbHeight: { value: 360 },
+  } },
+  { recordName: "A-NEW", recordType: "CPLAsset", fields: { masterRef: { value: { recordName: "M1" } }, assetDate: { value: Date.parse("2026-11-14T10:00:00Z") }, captionEnc: { value: Buffer.from("Torta Rogel #comida").toString("base64") } } },
+  { recordName: "M2", recordType: "CPLMaster", fields: {
+    itemType: { value: "public.jpeg" },
+    resOriginalRes: res("https://cvws.icloud-content.com/B/orig2/${f}?o=1"), resOriginalFileType: { value: "public.jpeg" }, resOriginalWidth: { value: 1200 }, resOriginalHeight: { value: 1600 },
+    resJPEGThumbRes: res("https://attacker.example/x"), resJPEGThumbFileType: { value: "public.jpeg" }, resJPEGThumbWidth: { value: 9000 }, resJPEGThumbHeight: { value: 9000 },
+  } },
+  { recordName: "A-OLD", recordType: "CPLAsset", fields: { masterRef: { value: { recordName: "M2" } }, assetDate: { value: Date.parse("2026-09-20T10:00:00Z") } } },
+  { recordName: "M3", recordType: "CPLMaster", fields: { itemType: { value: "com.apple.quicktime-movie" }, resJPEGMedRes: res("https://cvws.icloud-content.com/B/p/${f}"), resJPEGMedFileType: { value: "public.jpeg" } } },
+  { recordName: "A-VID", recordType: "CPLAsset", fields: { masterRef: { value: { recordName: "M3" } }, assetDate: { value: Date.parse("2026-10-01T10:00:00Z") } } },
+];
+
+describe("CloudKit album (photos.icloud.com/shared/album)", () => {
+  test("the key is taken from the new link, and old links are left to the old reader", () => {
+    assert.equal(cloudKitKey(`https://photos.icloud.com/shared/album/${KEY}`), KEY);
+    assert.equal(cloudKitKey(`https://photos.icloud.com/shared/album/${KEY}/`), KEY);
+    assert.equal(cloudKitKey(KEY), KEY);
+    assert.equal(cloudKitKey(`https://www.icloud.com/sharedalbum/#${TOKEN}`), null);
+    assert.equal(cloudKitKey(TOKEN), null);
+    assert.equal(cloudKitKey("https://evil.example/shared/album/" + KEY), null);
+  });
+
+  test("stills only, oldest first, each with its largest JPEG on an Apple host", () => {
+    const photos = normaliseCloudKitRecords(ckRecords);
+    assert.deepEqual(photos.map((p: { id: string }) => p.id), ["A-OLD", "A-NEW"]);
+    // The HEIC original is passed over for the JPEG rendition; the off-Apple "thumbnail" is refused.
+    assert.equal(photos[1].best.url, "https://cvws.icloud-content.com/B/med/photo.jpg?o=1");
+    assert.equal(photos[0].best.url, "https://cvws.icloud-content.com/B/orig2/photo.jpg?o=1");
+    assert.equal(photos[1].caption, "Torta Rogel #comida");
+    assert.equal(photos[0].caption, "");
+    assert.equal(photos[1].created, "2026-11-14T10:00:00.000Z");
+  });
+
+  test("captions: text or base64 of it; a binary plist is no caption", () => {
+    assert.equal(decodeCaption(Buffer.from(" Empanadas ").toString("base64")), "Empanadas");
+    assert.equal(decodeCaption(Buffer.from("bplist00\u0000\u0001").toString("base64")), "");
+    assert.equal(decodeCaption(undefined), "");
+  });
+
+  test("resolve, then page through the query on the partition it names", async () => {
+    const calls: { url: string; body: { query?: { filterBy: { fieldValue: { value: unknown } }[] } } }[] = [];
+    const fetchStub = async (url: unknown, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      calls.push({ url: String(url), body });
+      if (calls.length === 1) {
+        return Response.json({ results: [{ zoneID: ZONE, share: { fields: { "cloudkit.title": { value: "La cordobesa" } } }, anonymousPublicAccess: { token: "TOK", databasePartition: "https://p124-ckdatabasews.icloud.com:443" } }] });
+      }
+      return Response.json({ records: calls.length === 2 ? ckRecords : [] });
+    };
+    const album = await readAlbum(`https://photos.icloud.com/shared/album/${KEY}`, fetchStub);
+    assert.equal(album.kind, "cloudkit");
+    assert.equal(album.name, "La cordobesa");
+    assert.equal(album.photos.length, 2);
+    assert.match(calls[0].url, /^https:\/\/ckdatabasews\.icloud\.com\/database\/1\/com\.apple\.photos\.cloud\/production\/public\/records\/resolve\?remapEnums=true&sharing_url_key=0TestAlbumKey_ForUnitTest$/);
+    assert.match(calls[1].url, /^https:\/\/p124-ckdatabasews\.icloud\.com\/.*\/shared\/records\/query\?remapEnums=true&sharing_url_key=.*&publicAccessAuthToken=TOK$/);
+    // Second page starts after the three assets of the first, and an empty page ends it.
+    assert.equal(calls[2].body.query?.filterBy[0].fieldValue.value, 3);
+    assert.equal(calls.length, 3);
+
+    const urls = await photoUrls(album, album.photos);
+    assert.equal(urls.get("A-NEW"), "https://cvws.icloud-content.com/B/med/photo.jpg?o=1");
+  });
+
+  test("an unshared album, a foreign partition and a changed format are errors", async () => {
+    await assert.rejects(readAlbum(KEY, async () => new Response(null, { status: 404 })), /still public/);
+    await assert.rejects(readAlbum(KEY, async () => Response.json({ results: [{}] })), /no public access/);
+    const evil = async () => Response.json({ results: [{ zoneID: ZONE, anonymousPublicAccess: { token: "T", databasePartition: "https://evil.example" } }] });
+    await assert.rejects(readAlbum(KEY, evil), /unexpected host/);
+    let n = 0;
+    const odd = async () => (n++ === 0 ? Response.json({ results: [{ zoneID: ZONE, anonymousPublicAccess: { token: "T", databasePartition: "https://p1-ckdatabasews.icloud.com" } }] }) : Response.json({ nope: 1 }));
+    await assert.rejects(readAlbum(KEY, odd), /format/);
   });
 });
 

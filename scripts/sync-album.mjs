@@ -1,7 +1,7 @@
 /**
  * Brings new photos from the owners' shared iCloud album into the site's gallery.
  *
- *   ICLOUD_ALBUM_URL=https://www.icloud.com/sharedalbum/#... \
+ *   ICLOUD_ALBUM_URL=https://photos.icloud.com/shared/album/... \
  *   SITE_URL=https://lacordobesa.vercel.app GALLERY_SYNC_TOKEN=... node scripts/sync-album.mjs
  *
  * Run twice a day by .github/workflows/sync-album.yml. Safe to run as often as you like: the site
@@ -16,7 +16,8 @@
  *
  *   ICLOUD_ALBUM_URL=... OUT_DIR=/tmp/album node scripts/sync-album.mjs
  *
- * Captions become the gallery caption. A hashtag files the photo: #comida/#essen/#food,
+ * Captions become the gallery caption. That is the photo's caption field: comments on a photo are
+ * only visible to signed-in album members, so a label written as a comment is not picked up. A hashtag files the photo: #comida/#essen/#food,
  * #local/#lokal/#venue, #evento/#event/#feier. Without one it is filed as food.
  */
 import { mkdir, writeFile } from "node:fs/promises";
