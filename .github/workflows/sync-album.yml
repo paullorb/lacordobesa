@@ -5,7 +5,8 @@
 # its public link, which opens that one album and nothing else (scripts/lib/icloud-album.mjs).
 #
 # Secrets (Settings, Secrets and variables, Actions):
-#   ICLOUD_ALBUM_URL    the album's public link, https://www.icloud.com/sharedalbum/#...
+#   ICLOUD_ALBUM_URL    the album's public link, https://photos.icloud.com/shared/album/...
+#                       (older albums: https://www.icloud.com/sharedalbum/#...; both work)
 #   GALLERY_SYNC_TOKEN  the same value as GALLERY_SYNC_TOKEN on Vercel (production)
 # Variable, optional:
 #   SITE_URL            defaults to https://lacordobesa.vercel.app
