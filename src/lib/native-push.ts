@@ -134,7 +134,11 @@ export async function notifyStaff(message: PushMessage): Promise<void> {
     const dead = results.filter((r) => isDeadToken(r.status, r.reason)).map((r) => r.token);
     if (dead.length) await db.from("staff_push_tokens").delete().in("token", dead);
     for (const r of results) {
-      if (r.status !== 200 && !dead.includes(r.token)) console.error("apns send", r.status, r.reason);
+      // Key and topic beside the answer: TopicDisallowed means the .p8 key may not push to this app's
+      // bundle id (a topic-limited key made for another app), which nothing else in the log reveals.
+      if (r.status !== 200 && !dead.includes(r.token)) {
+        console.error("apns send", r.status, r.reason, `key=${config.keyId} topic=${config.topic} host=${config.host}`);
+      }
     }
   } catch (error) {
     console.error("notifyStaff", error);
