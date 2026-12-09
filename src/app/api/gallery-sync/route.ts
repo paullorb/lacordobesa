@@ -18,7 +18,9 @@ import { createPrivilegedClient } from "@/lib/supabase/privileged";
  *  Vercel reads the token at deploy time, so after changing it production needs a fresh build: a
  *  same-commit redeploy is skipped by scripts/vercel-ignore.sh, because nothing served changed.
  *  Generate one value and set it in both places from the same shell (the GitHub Actions secret and
- *  Vercel production); a mismatch makes every sync run stop at the first GET with a 404. */
+ *  Vercel production); a mismatch makes every sync run stop at the first GET with a 404. Pipe the value
+ *  into `vercel env add GALLERY_SYNC_TOKEN production --sensitive` and `gh secret set` rather than
+ *  pasting it into the dashboard: a pasted value has already failed to match once. */
 
 /** Vercel refuses a request body over 4.5 MB before it reaches this code; the script stays under this. */
 const MAX_BYTES = 4 * 1024 * 1024;
