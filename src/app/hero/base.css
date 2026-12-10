@@ -1,0 +1,45 @@
+/* ------------------------------------------------------------------ hero designs: shared frame
+   The home hero's look is a swappable design. The page renders `data-hero="<id>"` on .site (the id
+   comes from DEFAULT_HERO in src/lib/hero-options.ts), and each design lives in its own file next
+   to this one, matching only `[data-hero="<id>"]`. Without the attribute (`?hero=clasica`) none of
+   this matches and the hero is the original map with the WebGL light.
+
+   To change the design: edit DEFAULT_HERO. To tweak one: change the tokens at the top of its file.
+   To add one: copy a file, give it a new id, import it in globals.css and list it in
+   HERO_OPTIONS.
+
+   Every design shares one frame in the maps' own 1000 x 1500 proportions, so the drawn layer
+   (outline, route, postmark, pin) lands exactly on Alta Gracia whatever size the frame is drawn at. */
+.hero-atlas { display: none; }
+[data-hero] .hero-atlas { display: block; position: absolute; inset: 0; pointer-events: none; }
+[data-hero] .hero-map, [data-hero] .hero-light { display: none; }
+.hero-atlas-frame { position: absolute; aspect-ratio: 2 / 3; background: center / contain no-repeat; }
+.hero-atlas-draw { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hero-atlas-draw > * { display: none; }
+.hero-atlas-coords { display: none; }
+.hero-fondo { display: none; }
+
+/* The pin on Alta Gracia, coloured by each design's --hero-pin / --hero-pin-edge. */
+.atlas-pin-dot { fill: var(--hero-pin, #f3d08a); stroke: var(--hero-pin-edge, #0a1b23); stroke-width: 4; }
+.atlas-pin-ring { fill: none; stroke: var(--hero-pin, #f3d08a); stroke-width: 3; transform-box: fill-box; transform-origin: center; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-pin-ring { animation: atlas-ring 3.2s cubic-bezier(.2,.7,.2,1) infinite; }
+  .atlas-pin-ring.b { animation-delay: 1.6s; }
+}
+@keyframes atlas-ring { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.8); opacity: 0; } }
+@keyframes atlas-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes atlas-fade { from { opacity: 0; } }
+
+/* Light designs: ink on paper instead of white on the dark scrim. A new light design adds its id
+   to this list. */
+:is([data-hero="mapa"], [data-hero="postal"]) .hero::before { background: none; }
+:is([data-hero="mapa"], [data-hero="postal"]) .hero-content { color: var(--ink); }
+:is([data-hero="mapa"], [data-hero="postal"]) .hero .eyebrow { color: var(--blue-dark); }
+:is([data-hero="mapa"], [data-hero="postal"]) .hero h1 em { color: var(--blue-dark); }
+:is([data-hero="mapa"], [data-hero="postal"]) .hero-text,
+:is([data-hero="mapa"], [data-hero="postal"]) .hero-phone { color: var(--ink); }
+:is([data-hero="mapa"], [data-hero="postal"]) .hero .text-link { color: var(--ink); border-color: rgba(23,56,75,.45); }
+:is([data-hero="mapa"], [data-hero="postal"]) .hero .button.button-light { --button-hover: #0f2a38; background: var(--ink); color: var(--paper); }
+:is([data-hero="mapa"], [data-hero="postal"]) .hero-note { color: var(--ink); }
+:is([data-hero="mapa"], [data-hero="postal"]) .hero-note .open-status { background: rgba(255,255,255,.72); border-color: var(--line); }
+:is([data-hero="mapa"], [data-hero="postal"]) .hero-note img { filter: none; }

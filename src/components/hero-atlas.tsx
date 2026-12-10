@@ -1,24 +1,23 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { CORDOBA_OUTLINE } from "@/components/cordoba-outline";
+import { CLASSIC_HERO, isHeroOption } from "@/lib/hero-options";
 
 const PARAM = "hero";
 const KEY = "lc-hero";
-const OPTIONS = ["mapa", "noche", "postal"] as const;
-type HeroOption = (typeof OPTIONS)[number];
 
 /** Alta Gracia in the 1000 x 1500 frame every Córdoba asset shares. */
 const AG = { x: 359.4, y: 674.3 };
 
 /**
- * Trial: three hero designs built round the map of Córdoba, for the owners to choose from.
+ * The drawn layer of the hero designs (see src/app/hero/). Every design shares this markup and
+ * shows only its own parts, so swapping designs is CSS alone.
  *
- * Production keeps today's hero. `/?hero=mapa`, `/?hero=noche` or `/?hero=postal` turns an option
- * on for that tab (kept in sessionStorage); `/?hero=aus` turns it off again. Every rule that draws
- * an option matches only `html[data-hero="…"]`, so without the flag none of their maps is
- * requested. Delete this component, cordoba-outline.ts and the "hero options" CSS block once the
- * owners have chosen, and fold the chosen option into the hero for good.
+ * The server renders `data-hero={DEFAULT_HERO}` on the element marked `data-hero-host` (.site on
+ * the home page), so the default design is in the first paint. `/?hero=mapa|noche|postal` switches
+ * to another design for that tab (kept in sessionStorage), `/?hero=clasica` shows the hero from
+ * before the designs, and any other value goes back to the default.
  *
  *  - mapa: the map in colour as a fixed layer behind the whole page, a light hero over it.
  *  - noche: the province drawn in a gold line on night blue, with the way from Alta Gracia to
@@ -26,27 +25,33 @@ const AG = { x: 359.4, y: 674.3 };
  *  - postal: a celeste silhouette on paper, a turning postmark on Alta Gracia.
  */
 export function HeroAtlas() {
+  const ref = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    const root = document.documentElement;
-    let option: string | null = null;
+    const host = ref.current?.closest<HTMLElement>("[data-hero-host]");
+    if (!host) return;
+    const initial = host.dataset.hero;
+    const param = new URLSearchParams(window.location.search).get(PARAM);
+    let option: string | null = param;
     try {
-      const param = new URLSearchParams(window.location.search).get(PARAM);
       if (param !== null) {
-        if (OPTIONS.includes(param as HeroOption)) sessionStorage.setItem(KEY, param);
+        if (isHeroOption(param) || param === CLASSIC_HERO) sessionStorage.setItem(KEY, param);
         else sessionStorage.removeItem(KEY);
       }
       option = sessionStorage.getItem(KEY);
     } catch {
-      option = new URLSearchParams(window.location.search).get(PARAM);
+      // No sessionStorage (private mode): the URL alone decides.
     }
-    if (option && OPTIONS.includes(option as HeroOption)) root.dataset.hero = option;
+    if (option === CLASSIC_HERO) delete host.dataset.hero;
+    else if (isHeroOption(option)) host.dataset.hero = option;
     return () => {
-      delete root.dataset.hero;
+      if (initial === undefined) delete host.dataset.hero;
+      else host.dataset.hero = initial;
     };
   }, []);
 
   return (
-    <div className="hero-atlas" aria-hidden="true">
+    <div ref={ref} className="hero-atlas" aria-hidden="true">
       <div className="hero-atlas-frame">
         <svg className="hero-atlas-draw" viewBox="0 0 1000 1500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           {/* noche: the outline draws itself, then the way to Frankfurt leaves the frame. */}

@@ -1,0 +1,28 @@
+/* ------------------------------------------------------------------ hero design: postal
+   A postcard. Paper, a perforated edge, the province as a celeste silhouette bleeding off the
+   corner and a postmark turning round Alta Gracia. A light design (see base.css). */
+[data-hero="postal"] {
+  --hero-paper: #fbf8f1;
+  --hero-stamp: #17384b;        /* postmark ink */
+  --hero-pin: #e14b52;
+  --hero-pin-edge: var(--hero-paper);
+}
+[data-hero="postal"] .hero { background: var(--hero-paper); }
+[data-hero="postal"] .hero::after { inset: 10px; border: 1.5px dashed rgba(23,56,75,.2); border-radius: 5px; background: none; z-index: 1; }
+[data-hero="postal"] .hero-atlas-frame { height: 112%; right: 4%; top: -8%; background-image: url("/assets/cordoba-celeste.svg"); }
+[data-hero="postal"] .atlas-stamp, [data-hero="postal"] .atlas-pin { display: inline; }
+[data-hero="postal"] .atlas-pin-dot { stroke-width: 5; }
+[data-hero="postal"] .atlas-stamp-disc { fill: none; stroke: var(--hero-stamp); stroke-width: 3; opacity: .55; }
+[data-hero="postal"] .atlas-stamp-edge { fill: none; stroke: var(--hero-stamp); stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .55; }
+[data-hero="postal"] .atlas-stamp text { fill: var(--hero-stamp); font-family: var(--sans); font-size: 21px; font-weight: 700; letter-spacing: 3.2px; opacity: .8; }
+[data-hero="postal"] .atlas-stamp-turn { transform-box: fill-box; transform-origin: center; }
+[data-hero="postal"] .hero-atlas-coords { display: block; position: absolute; z-index: 3; left: 4rem; bottom: 28px; margin: 0; color: var(--blue-dark); font-size: .6875rem; font-weight: 700; letter-spacing: .16em; }
+[data-hero="postal"] .hero-atlas-dest { display: none; }
+@media (max-width: 520px) {
+  [data-hero="postal"] .hero-atlas-frame { height: 84%; right: -49%; top: -7%; }
+  [data-hero="postal"] .hero-atlas-coords { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-hero="postal"] .atlas-stamp-turn { animation: atlas-turn 48s linear infinite; }
+}
+@keyframes atlas-turn { to { rotate: 360deg; } }

@@ -7,6 +7,7 @@ import { CheerCursor } from "@/components/cheer-cursor";
 import { HeroCursor } from "@/components/hero-cursor";
 import { HeroLight } from "@/components/hero-light";
 import { HeroAtlas, HeroFondo } from "@/components/hero-atlas";
+import { DEFAULT_HERO } from "@/lib/hero-options";
 import { ReadingMotion } from "@/components/reading-motion";
 import { OpeningHours, type HoursRow } from "@/components/opening-hours";
 import { ContactAddress, ContactEmail, ContactPhone, ContactRow } from "@/components/contact-row";
@@ -69,8 +70,9 @@ export async function HomeView({ locale }: { locale: Locale }) {
     { id: "besuch", label: t.chapters.visit, icon: "visit" },
   ];
 
+  // The hero design (src/app/hero/) is on .site in the server HTML, so it is in the first paint.
   return (
-    <div className="site">
+    <div className="site" data-hero-host="" data-hero={DEFAULT_HERO}>
       <JsonLd data={restaurantJsonLd(hours, locale, reservation.enabled, closures)} />
       <JsonLd data={websiteJsonLd(locale)} />
       <JsonLd data={faqJsonLd(faq, locale)} />
@@ -88,7 +90,7 @@ export async function HomeView({ locale }: { locale: Locale }) {
               .hero::before keeps the copy readable on top of it. */}
           <div className="hero-map" aria-hidden="true" />
           <HeroLight />
-          {/* Trial: the three Córdoba hero options, off unless ?hero= is set (see hero-atlas.tsx). */}
+          {/* The drawn layer of the hero designs; .hero-map and HeroLight are the classic hero. */}
           <HeroAtlas />
           <div className="hero-content">
             {/* One span, so the sentence is a single flex item that wraps like text. */}
