@@ -17,6 +17,7 @@ import { reducedMotion } from "@/lib/motion";
  *  - It fades away from the left, where the copy is, so the headline's contrast is the scrim's.
  *  - No WebGL, Save-Data, or `prefers-reduced-motion: reduce`: the canvas simply stays empty and
  *    the hero is exactly the static map it always was.
+ *  - Only the classic hero shows it (`?hero=clasica`); the designs in src/app/hero/ hide it.
  */
 export function HeroLight() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -29,6 +30,8 @@ export function HeroLight() {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 400));
     const cancelIdle = window.cancelIdleCallback ?? window.clearTimeout;
     const handle = idle(() => {
+      // A hero design (src/app/hero/) hides the canvas: no WebGL for a light nobody sees.
+      if (!canvas.getClientRects().length) return;
       stop = run(canvas);
     });
     return () => {

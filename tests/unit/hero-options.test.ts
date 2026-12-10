@@ -1,10 +1,10 @@
 /** The hero options' share links (/vorschau/<id>) only work if every option has its card in
- *  public/assets/og and the switch in hero-atlas.tsx knows the same ids. */
+ *  public/assets/og, and every design only works if its stylesheet is imported. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { HERO_OPTIONS } from "@/lib/hero-options";
+import { DEFAULT_HERO, HERO_OPTIONS, isHeroOption } from "@/lib/hero-options";
 
 test("every hero option has a 1200 x 630 JPEG card", () => {
   for (const o of HERO_OPTIONS) {
@@ -18,8 +18,23 @@ test("every hero option has a 1200 x 630 JPEG card", () => {
   }
 });
 
-test("the hero switch accepts exactly the shared options", () => {
-  const atlas = readFileSync(path.join(process.cwd(), "src", "components", "hero-atlas.tsx"), "utf8");
-  const ids = JSON.parse(atlas.match(/const OPTIONS = (\[[^\]]*\])/)![1]);
-  assert.deepEqual(ids, HERO_OPTIONS.map((o) => o.id));
+test("every hero design has its stylesheet, imported in globals.css", () => {
+  const globals = readFileSync(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
+  for (const o of HERO_OPTIONS) {
+    const css = readFileSync(path.join(process.cwd(), "src", "app", "hero", `${o.id}.css`), "utf8");
+    assert.ok(globals.includes(`@import "./hero/${o.id}.css";`), `globals.css does not import hero/${o.id}.css`);
+    // A design only styles under its own attribute, so the others never leak into it.
+    const outside = css
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, "")
+      .match(/(?:^|})\s*([^@{}][^{}]*)\{/g)
+      ?.map((m) => m.replace(/^}?\s*/, "").replace(/\{$/, "").trim())
+      .filter((sel) => !sel.startsWith("@"))
+      .filter((sel) => sel.split(",").some((part) => !part.includes(`[data-hero="${o.id}"]`)));
+    assert.deepEqual(outside ?? [], [], `${o.id}.css styles outside [data-hero="${o.id}"]`);
+  }
+});
+
+test("the default design is one of the options", () => {
+  assert.ok(isHeroOption(DEFAULT_HERO));
 });

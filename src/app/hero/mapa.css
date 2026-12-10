@@ -1,0 +1,21 @@
+/* ------------------------------------------------------------------ hero design: mapa
+   The province in colour, fixed behind the whole page; the hero is only its copy, on a veil of
+   paper that thins out towards Alta Gracia. The light bands go translucent so the map carries on
+   under them; the dark bands cover it on purpose. A light design (see base.css). */
+[data-hero="mapa"] {
+  --hero-veil: 243,248,251;     /* RGB of the paper veil over the map */
+}
+[data-hero="mapa"] .hero { background: transparent; overflow: visible; }
+[data-hero="mapa"] .hero::after { inset: -12px; background: radial-gradient(130% 62% at 18% 34%, rgba(var(--hero-veil),.94) 0%, rgba(var(--hero-veil),.8) 48%, rgba(var(--hero-veil),0) 82%); }
+[data-hero="mapa"] .hero-fondo { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url("/assets/cordoba-map.svg") right 6% center / auto 132vh no-repeat; }
+[data-hero="mapa"] .site-header { background: rgba(245,241,233,.8); }
+[data-hero="mapa"] .menu-section { background-color: color-mix(in srgb, var(--mint) 80%, transparent); }
+[data-hero="mapa"] .reserve-section { background-color: color-mix(in srgb, var(--paper) 86%, transparent); }
+[data-hero="mapa"] .cordoba-backdrop, [data-hero="mapa"] .sol-backdrop { display: none; }
+@media (max-width: 520px) {
+  [data-hero="mapa"] .hero-fondo { background-position: left -40vw top -50vh; background-size: auto 160vh; }
+  [data-hero="mapa"] .hero::after { background: linear-gradient(180deg, rgba(var(--hero-veil),0) 0%, rgba(var(--hero-veil),0) 14%, rgba(var(--hero-veil),.86) 27%, rgba(var(--hero-veil),.86) 80%, rgba(var(--hero-veil),.3) 100%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-hero="mapa"] .hero-fondo { animation: hero-settle 2.4s cubic-bezier(.16,.72,.3,1) both; }
+}
