@@ -43,7 +43,7 @@ function routeHref(origin: string, mode: "transit" | "driving", locale: Locale) 
   return `https://www.google.com/maps/dir/?${q}`;
 }
 
-/** The walks, along the streets you would take: from the U-Bahn west on the road past the houses,
+/** The walks, along the streets you would take (tram 16 shares the U-Bahn's walk): from the U-Bahn west on the road past the houses,
  *  over the line and down Am Ginnheimer Wäldchen; from the S-Bahn straight down that street. */
 const U_WALK = "M990 208L1012 240L944 236L874 231L806 226L762 222L733 226L722 258L710 290L695 322L681 350L668 368L654 376";
 const S_WALK = "M775 128L755 132L744 170L731 210L716 254L704 290L689 322L676 348L662 366L650 374";
@@ -52,10 +52,11 @@ export function NeighbourhoodMap({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).home.neighbourhood;
   const hrefs = [
     routeHref("Hauptwache, Frankfurt am Main", "transit", locale),
+    routeHref("Bockenheimer Warte, Frankfurt am Main", "transit", locale),
     routeHref("Frankfurt (Main) Hauptbahnhof", "transit", locale),
     routeHref("Hauptwache, Frankfurt am Main", "driving", locale),
   ];
-  const kinds = ["u", "s", "car"] as const;
+  const kinds = ["u", "tram", "s", "car"] as const;
   const box = { x: VENUE.x + 30, y: VENUE.y - 90, w: CALLOUT.width + 2 * CALLOUT.pad, h: CALLOUT.ink + 2 * CALLOUT.pad };
 
   return (
@@ -127,10 +128,17 @@ export function NeighbourhoodMap({ locale }: { locale: Locale }) {
               Ginnheim Mitte
             </text>
             <text x={U_STOP.x - 20} y={U_STOP.y + 13} className="hood-tag hood-tag-u" textAnchor="end">
-              U1 · U9 · 16 · {t.minutes(10)}
+              U1 · U9 · {t.steps[1].line} · {t.minutes(10)}
             </text>
           </a>
-          <a href={hrefs[1]} target="_blank" rel="noreferrer" tabIndex={-1} className="hood-stop" style={{ "--i": 1 } as CSSProperties}>
+          {/* Tram 16 ends at the same station as the U1 and U9, so its badge sits beside the U. */}
+          <a href={hrefs[1]} target="_blank" rel="noreferrer" tabIndex={-1} className="hood-stop" style={{ "--i": 0 } as CSSProperties}>
+            <rect x={U_STOP.x + 17} y={U_STOP.y - 13} width="34" height="26" rx="6" fill="#c8102e" stroke="#ffffff" strokeWidth="2.5" />
+            <text x={U_STOP.x + 34} y={U_STOP.y + 5} className="hood-glyph hood-glyph-small" textAnchor="middle">
+              16
+            </text>
+          </a>
+          <a href={hrefs[2]} target="_blank" rel="noreferrer" tabIndex={-1} className="hood-stop" style={{ "--i": 1 } as CSSProperties}>
             <circle cx={S_STOP.x} cy={S_STOP.y} r="14" fill="#0a8a3a" stroke="#ffffff" strokeWidth="2.5" />
             <text x={S_STOP.x} y={S_STOP.y + 5.5} className="hood-glyph" textAnchor="middle">
               S
@@ -142,7 +150,7 @@ export function NeighbourhoodMap({ locale }: { locale: Locale }) {
               S6 · {t.minutes(12)}
             </text>
           </a>
-          <a href={hrefs[2]} target="_blank" rel="noreferrer" tabIndex={-1} className="hood-stop" style={{ "--i": 2 } as CSSProperties}>
+          <a href={hrefs[3]} target="_blank" rel="noreferrer" tabIndex={-1} className="hood-stop" style={{ "--i": 2 } as CSSProperties}>
             <rect x={CAR.x - 34} y={CAR.y - 14} width="68" height="28" rx="14" fill="#17384b" stroke="#ffffff" strokeWidth="2" />
             <path d={`M${CAR.x - 22} ${CAR.y + 6} h28 v-5 l-5 -6 h-16 l-5 6 Z M${CAR.x - 18} ${CAR.y + 7} a2.6 2.6 0 1 0 0.01 0 M${CAR.x + 2} ${CAR.y + 7} a2.6 2.6 0 1 0 0.01 0`} fill="#ffffff" />
             <path d={`M${CAR.x + 13} ${CAR.y + 1} h10 m-4 -4 l4 4 l-4 4`} fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -150,7 +158,7 @@ export function NeighbourhoodMap({ locale }: { locale: Locale }) {
               {t.centre}
             </text>
             <text x={CAR.x + 34} y={CAR.y - 21} textAnchor="end" className="hood-tag hood-tag-car">
-              {t.steps[2].line} · {t.minutes(15)}
+              {t.steps[3].line} · {t.minutes(15)}
             </text>
           </a>
 

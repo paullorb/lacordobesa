@@ -17,13 +17,13 @@ export default function HoursPage() {
   );
 }
 
-/** Collapses consecutive closure days with the same reason into ranges for display. */
-function groupClosures(rows: { date: string; reason: string | null }[]) {
-  const out: { from: string; to: string; reason: string | null }[] = [];
+/** Collapses consecutive closure days with the same reason and pickup flag into ranges for display. */
+function groupClosures(rows: { date: string; reason: string | null; pickup_ok: boolean }[]) {
+  const out: { from: string; to: string; reason: string | null; pickup_ok: boolean }[] = [];
   for (const r of rows) {
     const last = out.at(-1);
-    if (last && last.reason === r.reason && addDays(last.to, 1) === r.date) last.to = r.date;
-    else out.push({ from: r.date, to: r.date, reason: r.reason });
+    if (last && last.reason === r.reason && last.pickup_ok === r.pickup_ok && addDays(last.to, 1) === r.date) last.to = r.date;
+    else out.push({ from: r.date, to: r.date, reason: r.reason, pickup_ok: r.pickup_ok });
   }
   return out;
 }
@@ -33,7 +33,7 @@ async function Hours() {
   const today = todayISO();
   const [{ data: hours }, { data: closures }] = await Promise.all([
     supabase.from("opening_hours").select("*"),
-    supabase.from("closures").select("date, reason").gte("date", today).order("date"),
+    supabase.from("closures").select("date, reason, pickup_ok").gte("date", today).order("date"),
   ]);
   const ranges = groupClosures(closures ?? []);
 
@@ -86,7 +86,8 @@ async function Hours() {
       <section className="card">
         <h2 className="mb-1 font-semibold">Días de cierre</h2>
         <p className="mb-4 text-sm text-muted">
-          Feriados, vacaciones u otros cierres: un día o un período. No se pueden reservar mesas en esas fechas.
+          Feriados, vacaciones u otros cierres: un día o un período. No se pueden reservar mesas en esas fechas. Marcá
+          «Retiro de encargos» si ese día igual se pueden pasar a buscar encargos.
         </p>
         <ul className="mb-4 grid gap-2">
           {ranges.map((r) => (
@@ -97,6 +98,7 @@ async function Hours() {
                   {r.to !== r.from && ` hasta ${fmtStaffDate(r.to)}`}
                 </strong>
                 {r.reason && <span className="ml-2 text-muted">{r.reason}</span>}
+                {r.pickup_ok && <span className="ml-2 text-muted">· se pueden retirar encargos</span>}
               </span>
               <QuickForm action={deleteClosureRange}>
                 <input type="hidden" name="from" value={r.from} />
@@ -107,7 +109,7 @@ async function Hours() {
           ))}
           {ranges.length === 0 && <li className="text-sm text-muted">No hay cierres próximos.</li>}
         </ul>
-        <ActionForm action={addClosure} className="grid gap-3 sm:grid-cols-[auto_auto_1fr_auto]" successText="Cierre añadido.">
+        <ActionForm action={addClosure} className="grid gap-3 sm:grid-cols-[auto_auto_1fr_auto_auto]" successText="Cierre añadido.">
           <div>
             <label htmlFor="cl-from">Desde</label>
             <DateField id="cl-from" name="from" min={today} required />
@@ -120,6 +122,9 @@ async function Hours() {
             <label htmlFor="cl-reason">Motivo</label>
             <input id="cl-reason" name="reason" placeholder="Vacaciones" />
           </div>
+          <label className="!mb-0 flex items-center gap-2 self-end pb-2 text-sm normal-case tracking-normal">
+            <input type="checkbox" name="pickup_ok" /> Retiro de encargos
+          </label>
           <div className="self-end">
             <SubmitButton>Añadir</SubmitButton>
           </div>
