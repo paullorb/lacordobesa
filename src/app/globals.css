@@ -1429,6 +1429,7 @@ a[href^="mailto:"]:not(.button, .nav-cta, .reserve-call, .nav-aside a) { text-de
 .hood-road-label { font: 600 9.5px var(--sans); letter-spacing: .04em; fill: #6b7378; paint-order: stroke; stroke: #ffffff; stroke-width: 2.5px; stroke-linejoin: round; }
 .hood-road-label-major { font-size: 11px; font-weight: 700; fill: #7d5f17; stroke: none; }
 .hood-glyph { font: 800 16px var(--sans); fill: #ffffff; }
+.hood-glyph-small { font-size: 13px; }
 .hood-route { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .hood-route-u { stroke: #1a5aa6; stroke-width: 4; stroke-dasharray: 2 9; }
 .hood-route-s { stroke: #0a8a3a; stroke-width: 4; stroke-dasharray: 2 9; }
@@ -1451,6 +1452,7 @@ a[href^="mailto:"]:not(.button, .nav-cta, .reserve-call, .nav-aside a) { text-de
 .hood-legend a:hover .hood-open, .hood-legend a:focus-visible .hood-open { text-decoration: underline; }
 .hood-open { color: var(--blue-dark); font-weight: 700; white-space: nowrap; }
 .hood-badge-u { background: #1a5aa6; }
+.hood-badge-tram { background: #c8102e; }
 .hood-badge-s { background: #0a8a3a; }
 .hood-badge-car { background: var(--ink); }
 

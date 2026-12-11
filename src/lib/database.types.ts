@@ -155,18 +155,21 @@ export type Database = {
           created_at: string
           date: string
           id: string
+          pickup_ok: boolean
           reason: string | null
         }
         Insert: {
           created_at?: string
           date: string
           id?: string
+          pickup_ok?: boolean
           reason?: string | null
         }
         Update: {
           created_at?: string
           date?: string
           id?: string
+          pickup_ok?: boolean
           reason?: string | null
         }
         Relationships: []

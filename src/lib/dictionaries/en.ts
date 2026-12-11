@@ -121,7 +121,8 @@ export const en: Dictionary = {
       centre: "City centre · Hauptwache",
       minutes: (n: number) => `${n} min`,
       steps: [
-        { line: "U1", text: "From Hauptwache take the U1 towards Ginnheim to Ginnheim Mitte (the U9 and tram 16 stop there too), then walk about 10 minutes." },
+        { line: "U1", text: "From Hauptwache take the U1 towards Ginnheim to Ginnheim Mitte (the U9 stops there too), then walk about 10 minutes." },
+        { line: "Tram 16", text: "Take tram 16 to the end of the line, Ginnheim Mitte, then walk about 10 minutes." },
         { line: "S6", text: "Take the S6 to Frankfurt-Ginnheim, then walk about 12 minutes." },
         { line: "Car", text: "By car from the city centre (from Hauptwache), about 15 minutes depending on traffic." },
       ],

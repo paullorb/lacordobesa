@@ -650,15 +650,17 @@ export async function addClosure(_prev: ActionResult, formData: FormData): Promi
   const from = str(formData, "from");
   const to = str(formData, "to") || from;
   const reason = str(formData, "reason") || null;
+  // Closed to guests, but pre-orders may still be collected (the week before reopening).
+  const pickup_ok = formData.get("pickup_ok") === "on";
   // isISODate(), not a shape regex: "2026-02-31" matches /^\d{4}-\d{2}-\d{2}$/, so the first row
   // would carry that literal date, Postgres would reject it, and the staff member would get
   // "date/time field value out of range" instead of being told the date is wrong.
   if (!isISODate(from) || !isISODate(to)) return { ok: false, error: "Ingresá una fecha válida." };
   if (to < from) return { ok: false, error: "La fecha final es anterior a la inicial." };
-  const rows: { date: string; reason: string | null }[] = [];
-  for (let d = from; d <= to && rows.length < 120; d = addDays(d, 1)) rows.push({ date: d, reason });
+  const rows: { date: string; reason: string | null; pickup_ok: boolean }[] = [];
+  for (let d = from; d <= to && rows.length < 120; d = addDays(d, 1)) rows.push({ date: d, reason, pickup_ok });
   if (rows.length >= 120) return { ok: false, error: "Ingresá un máximo de 120 días seguidos." };
-  // Upsert so re-entering an overlapping range just updates the reason.
+  // Upsert so re-entering an overlapping range just updates the reason and the pickup flag.
   const { error } = await supabase.from("closures").upsert(rows, { onConflict: "date" });
   if (error) return { ok: false, error: error.message };
   updateTag(TAG.hours);
